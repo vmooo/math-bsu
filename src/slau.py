@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 
 
-def solve_upper_triangular(n: int, matrix: np.ndarray, rhs: np.ndarray) -> np.ndarray:
+def solve_upper_triangular(n, matrix, rhs):
     x = np.zeros(n)
     x[-1] = rhs[-1]
     for i in range(n - 2, -1, -1):
@@ -10,7 +10,7 @@ def solve_upper_triangular(n: int, matrix: np.ndarray, rhs: np.ndarray) -> np.nd
     return x
 
 
-def gaussian_elimination_no_pivot(n: int, matrix: np.ndarray, x_true: np.ndarray) -> np.ndarray:
+def gaussian_elimination_no_pivot(n, matrix, x_true):
     rhs = matrix @ x_true
     for k in range(n):
         pivot = matrix[k, k]
@@ -24,7 +24,7 @@ def gaussian_elimination_no_pivot(n: int, matrix: np.ndarray, x_true: np.ndarray
     return solve_upper_triangular(n, matrix, rhs)
 
 
-def gaussian_elimination_pivot_by_column(n: int, matrix: np.ndarray, x_true: np.ndarray) -> np.ndarray:
+def gaussian_elimination_pivot_by_column(n, matrix, x_true):
     rhs = matrix @ x_true
     for k in range(n):
         max_row = k + np.argmax(np.abs(matrix[k:, k]))
