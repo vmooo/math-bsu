@@ -2,106 +2,102 @@ import numpy as np
 import pandas as pd
 
 
-def back_substitution(n: int, matr: np.ndarray, f: np.ndarray) -> np.ndarray:
-    x_found = np.zeros(n)
-    x_found[n - 1] = f[n - 1]
+def solve_upper_triangular(n: int, matrix: np.ndarray, rhs: np.ndarray) -> np.ndarray:
+    x = np.zeros(n)
+    x[-1] = rhs[-1]
     for i in range(n - 2, -1, -1):
-        x_found[i] = f[i]
-        for j in range(i + 1, n):
-            x_found[i] -= matr[i, j] * x_found[j]
-    return x_found
+        x[i] = rhs[i] - np.dot(matrix[i, i + 1:], x[i + 1:])
+    return x
 
 
-def gauss_elimination(n: int, matr: np.ndarray, x: np.ndarray) -> np.ndarray:
-    f = matr @ x
+def gaussian_elimination_no_pivot(n: int, matrix: np.ndarray, x_true: np.ndarray) -> np.ndarray:
+    rhs = matrix @ x_true
     for k in range(n):
-        diag = matr[k, k]
-        matr[k, :] /= diag
-        f[k] /= diag
+        pivot = matrix[k, k]
+        matrix[k, :] /= pivot
+        rhs[k] /= pivot
         for i in range(k + 1, n):
-            c = matr[i, k]
-            if c:
-                matr[i, k + 1:] -= matr[k, k + 1:] * c
-                f[i] -= f[k] * c
-    return back_substitution(n, matr, f)
+            factor = matrix[i, k]
+            if factor:
+                matrix[i, k + 1:] -= matrix[k, k + 1:] * factor
+                rhs[i] -= rhs[k] * factor
+    return solve_upper_triangular(n, matrix, rhs)
 
 
-def gauss_elimination_with_col_pivoting(n: int, matr: np.ndarray, x: np.ndarray) -> np.ndarray:
-    f = matr @ x
+def gaussian_elimination_pivot_by_column(n: int, matrix: np.ndarray, x_true: np.ndarray) -> np.ndarray:
+    rhs = matrix @ x_true
     for k in range(n):
-        max_row = k + np.argmax(np.abs(matr[k:, k]))
+        max_row = k + np.argmax(np.abs(matrix[k:, k]))
         if max_row != k:
-            matr[[k, max_row]] = matr[[max_row, k]]
-            f[k], f[max_row] = f[max_row], f[k]
-        diag = matr[k, k]
-        matr[k, :] /= diag
-        f[k] /= diag
+            matrix[[k, max_row]] = matrix[[max_row, k]]
+            rhs[[k, max_row]] = rhs[[max_row, k]]
+        pivot = matrix[k, k]
+        matrix[k, :] /= pivot
+        rhs[k] /= pivot
         for i in range(k + 1, n):
-            c = matr[i, k]
-            if c:
-                matr[i, k + 1:] -= matr[k, k + 1:] * c
-                f[i] -= f[k] * c
-    return back_substitution(n, matr, f)
+            factor = matrix[i, k]
+            if factor:
+                matrix[i, k + 1:] -= matrix[k, k + 1:] * factor
+                rhs[i] -= rhs[k] * factor
+    return solve_upper_triangular(n, matrix, rhs)
 
 
-def gauss_elimination_with_row_pivoting(n: int, matr: np.ndarray, x: np.ndarray) -> np.ndarray:
-    f = matr @ x
+def gaussian_elimination_pivot_by_row(n: int, matrix: np.ndarray, x_true: np.ndarray) -> np.ndarray:
+    rhs = matrix @ x_true
     perm = np.arange(n)
     for k in range(n):
-        p = k + np.argmax(np.abs(matr[k, k:]))
-        if p != k:
-            matr[:, [k, p]] = matr[:, [p, k]]
-            perm[k], perm[p] = perm[p], perm[k]
-        diag = matr[k, k]
-        matr[k, k:] /= diag
-        f[k] /= diag
+        max_col = k + np.argmax(np.abs(matrix[k, k:]))
+        if max_col != k:
+            matrix[:, [k, max_col]] = matrix[:, [max_col, k]]
+            perm[[k, max_col]] = perm[[max_col, k]]
+        pivot = matrix[k, k]
+        matrix[k, k:] /= pivot
+        rhs[k] /= pivot
         for i in range(k + 1, n):
-            c = matr[i, k]
-            if c:
-                matr[i, k + 1:] -= matr[k, k + 1:] * c
-                f[i] -= f[k] * c
-    x_perm = back_substitution(n, matr, f)
-    x_found = np.empty(n)
-    x_found[perm] = x_perm
-    return x_found
+            factor = matrix[i, k]
+            if factor:
+                matrix[i, k + 1:] -= matrix[k, k + 1:] * factor
+                rhs[i] -= rhs[k] * factor
+    x_perm = solve_upper_triangular(n, matrix, rhs)
+    x = np.empty(n)
+    x[perm] = x_perm
+    return x
 
 
-def maximum_norm(e: np.ndarray) -> float:
-    return np.max(np.abs(e))
+def max_norm(error: np.ndarray) -> float:
+    return np.max(np.abs(error))
 
 
-def l1_manhattan_norm(e: np.ndarray) -> float:
-    return np.sum(np.abs(e))
+def manhattan_norm(error: np.ndarray) -> float:
+    return np.sum(np.abs(error))
 
 
-def l2_euclidean_norm(e: np.ndarray) -> float:
-    return np.sqrt(np.sum(np.square(e)))
+def euclidean_norm(error: np.ndarray) -> float:
+    return np.sqrt(np.sum(error ** 2))
 
 
-def compute_norms(n: int, method) -> list:
-    matr = np.fromfunction(lambda i, j: 1 / (i + j + 1), (n, n))
+def compute_error_norms(n: int, method) -> list:
+    matrix = np.fromfunction(lambda i, j: 1 / (i + j + 1), (n, n))
     x_true = np.ones(n)
-    x_found = method(n, matr.copy(), x_true)
-    err = x_true - x_found
-    return [maximum_norm(err), l1_manhattan_norm(err), l2_euclidean_norm(err)]
+    x_computed = method(n, matrix.copy(), x_true)
+    error = x_true - x_computed
+    return [max_norm(error), manhattan_norm(error), euclidean_norm(error)]
 
 
-def result_table(method) -> pd.DataFrame:
-    rows = range(3, 20, 4)
-    cols = ['L infinity norm', 'L1 norm', 'L2 norm']
-    values = []
-    for n in rows:
-        values.append(compute_norms(n, method))
-    return pd.DataFrame(values, columns=cols, index=rows)
+def build_error_table(method) -> pd.DataFrame:
+    sizes = range(3, 20, 4)
+    columns = ['L infinity norm', 'L1 norm', 'L2 norm']
+    data = [compute_error_norms(n, method) for n in sizes]
+    return pd.DataFrame(data, columns=columns, index=sizes)
 
 
 if __name__ == '__main__':
     pd.options.display.float_format = '{:.3e}'.format
     methods = {
-        'Без выбора ведущего': gauss_elimination,
-        'С выбором по столбцу': gauss_elimination_with_col_pivoting,
-        'С выбором по строке': gauss_elimination_with_row_pivoting,
+        'Без выбора ведущего': gaussian_elimination_no_pivot,
+        'С выбором по столбцу': gaussian_elimination_pivot_by_column,
+        'С выбором по строке': gaussian_elimination_pivot_by_row,
     }
-    for name, m in methods.items():
+    for name, method in methods.items():
         print(f"\n {name} ")
-        print(result_table(m))
+        print(build_error_table(method))
