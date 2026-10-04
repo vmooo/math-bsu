@@ -93,11 +93,13 @@ def build_error_table(method) -> pd.DataFrame:
 
 if __name__ == '__main__':
     pd.options.display.float_format = '{:.3e}'.format
-    methods = {
-        'Без выбора ведущего': gaussian_elimination_no_pivot,
-        'С выбором по столбцу': gaussian_elimination_pivot_by_column,
-        'С выбором по строке': gaussian_elimination_pivot_by_row,
-    }
-    for name, method in methods.items():
-        print(f"\n {name} ")
+
+    methods = [
+        ('Метод Гаусса без выбора ведущего элемента', gaussian_elimination_no_pivot),
+        ('Метод Гаусса с выбором ведущего элемента по столбцу', gaussian_elimination_pivot_by_column),
+        ('Метод Гаусса с выбором ведущего элемента по строке', gaussian_elimination_pivot_by_row),
+    ]
+
+    for name, method in methods:
+        print(f"\n--- {name} ---")
         print(build_error_table(method))
